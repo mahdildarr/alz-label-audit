@@ -1,0 +1,16 @@
+# Real data and subject-level outputs never leave the local machine
+data/raw/
+data/interim/
+outputs/subject_level/
+
+# CSV files are allowed only in data/synthetic/ and tests/fixtures/
+*.csv
+!data/synthetic/*.csv
+!tests/fixtures/*.csv
+
+.env
+__pycache__/
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/

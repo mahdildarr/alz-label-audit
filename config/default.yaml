@@ -1,0 +1,68 @@
+seed: 2209
+paths:
+  raw_dir: data/raw
+  out_dir: outputs
+tables:                        # file names inside the --data directory
+  clinical: clinical.csv       # one row per subject-visit (ADNIMERGE-like)
+  mri: mri.csv                 # one row per MRI scan (FreeSurfer 5.1 volumes + scanner)
+cohort:
+  phases: [ADNIGO, ADNI2]
+  groups: [CN, EMCI]           # baseline diagnosis column values
+  max_visit_gap_days: 182      # MRI matched to clinical visit within 6 months
+columns:
+  subject_id: RID
+  visit_date: EXAMDATE
+  visit_code: VISCODE
+  baseline_visit_code: bl
+  phase: ORIGPROT
+  baseline_dx: DX_bl
+  followup_dx: DX
+  dx_values:                   # values of followup_dx
+    cn: CN
+    mci: MCI
+    dementia: Dementia
+  age: AGE                     # age at baseline
+  sex: PTGENDER
+  education: PTEDUCAT
+  mri_date: EXAMDATE           # scan date column in the MRI table
+  mri_qc: OVERALLQC            # set to null if no QC column is available
+  mri_qc_pass: [Pass]
+  icv: ICV
+  manufacturer: MANUFACTURER
+  regions:                     # FreeSurfer 5.1 volumes; early-AD regions
+    hippocampus: Hippocampus   # used ONLY in criterion 2
+    others: [Entorhinal, Fusiform, MidTemp, Amygdala, InfTemp, Parahippocampal]
+  neuropsych:                  # Jak/Bondi six tests
+    memory:   [AVDEL30MIN, AVDELTOT]   # RAVLT delayed recall, recognition
+    language: [BNTTOTAL, CATANIMSC]    # Boston Naming, animal fluency
+    attention_executive: [TRAASCOR, TRABSCOR]  # Trail Making A, B
+    higher_is_worse: [TRAASCOR, TRABSCOR]
+  faq: FAQ
+  forbidden_features: [LDELTOTAL, MMSE, CDRSB, CDGLOBAL]  # label-defining scores, never features
+  true_label: true_label       # synthetic data only; ignored if absent
+normative:
+  covariates: [age, sex, icv, manufacturer]
+  cn_cross_fit_folds: 5
+  validation_cn_fraction: 0.2  # held-out CN to check W calibration
+criterion1:
+  cv_folds: 5
+  repeats: 10
+  flag_majority: 0.5           # flagged in >= 50% of repeats
+criterion2:
+  hippocampus_w_threshold: 0.0 # EMCI with W > threshold are flagged
+weights:
+  floor: 0.1
+followup:
+  window_months: [12, 24]
+  pick: earliest_complete      # earliest visit in window with all 6 tests + FAQ
+jak_bondi:
+  impaired_sd: 1.0
+  faq_cutoff: 5                # FAQ > 5 counts as impaired
+h3:
+  test_fraction: 0.2
+  noninferiority_margin: -0.03
+sensitivity:
+  hippocampus_thresholds: [-0.5, 0.0, 0.5]
+bootstrap:
+  n: 2000
+firth_if_events_below: 10
