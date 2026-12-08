@@ -1,58 +1,58 @@
 # Summary
 
-Data directory: `data/synthetic`. Run time: 0.6 s.
+Data directory: `data/synthetic`. Run time: 0.7 s.
 
 ## Cohort
 
-- Analysis cohort after QC: 269 CN, 278 EMCI.
+- Analysis cohort after QC: 274 CN, 267 EMCI.
 
-- EMCI with an eligible follow-up visit (H1/H2 sample): 256.
+- EMCI with an eligible follow-up visit (H1/H2 sample): 250.
 
 ## Normative model (held-out CN)
 
-- Regions meeting the mean target: 3/7; SD target: 3/7; no significant age correlation: 6/7. See normative_check.md.
+- Regions meeting the mean target: 5/7; SD target: 4/7; no significant age correlation: 7/7. See normative_check.md.
 
 ## Flags
 
-- Criterion 1: 78 EMCI and 64 CN flagged.
+- Criterion 1: 78 EMCI and 69 CN flagged.
 
-- Criterion 2: 90 EMCI flagged.
+- Criterion 2: 76 EMCI flagged.
 
-- Double-confirmed: 47; Jaccard overlap among EMCI 0.388.
+- Double-confirmed: 39; Jaccard overlap among EMCI 0.339.
 
 ## H1
 
-- Reversion: flagged 0.773 (34/44) vs unflagged 0.344 (73/212).
+- Reversion: flagged 0.405 (15/37) vs unflagged 0.160 (34/213).
 
-- Adjusted OR (logistic) 6.423, 95% CI 2.965 to 13.914, p = 2.40e-06. H1 supported (criterion: lower CI bound above 1).
+- Adjusted OR (logistic) 3.585, 95% CI 1.669 to 7.702, p = 0.001. H1 supported (criterion: lower CI bound above 1).
 
 ## H2
 
-- Reversion rate (PPV proxy): double 0.773, criterion 1 0.685, criterion 2 0.671.
+- Reversion rate (PPV proxy): double 0.405, criterion 1 0.297, criterion 2 0.268.
 
-- Double - criterion 1 (any): 0.088, 95% CI -0.001 to 0.188.
+- Double - criterion 1 (any): 0.108, 95% CI 0.002 to 0.222.
 
-- Double - criterion 2 (any): 0.102, 95% CI 0.011 to 0.205.
+- Double - criterion 2 (any): 0.138, 95% CI 0.040 to 0.245.
 
-- H2 not supported (criterion: both lower CI bounds above 0).
+- H2 supported (criterion: both lower CI bounds above 0).
 
 ## H3
 
-- Test AUC: M0 0.654, M1 0.663, M2 0.659, M3 0.661.
+- Test AUC: M0 0.645, M1 0.660, M2 0.630, M3 0.635.
 
-- AUC_M3 - AUC_M0 = 0.007, 95% CI -0.006 to 0.019; margin -0.030. Verdict: **non-inferior**.
+- AUC_M3 - AUC_M0 = -0.010, 95% CI -0.021 to 4.93e-04; margin -0.030. Verdict: **non-inferior**.
 
 ## Sensitivity (hippocampus threshold)
 
 | threshold | n_crit2 | n_double | h1_or | h1_or_ci_low | h1_or_ci_high | h2_rate_double | h2_diff_vs_crit1 | h2_diff_vs_crit2 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| -0.500 | 141 | 61 | 5.905 | 3.019 | 11.551 | 0.741 | 0.056 | 0.173 |
-| 0.000 | 90 | 47 | 6.423 | 2.965 | 13.914 | 0.773 | 0.088 | 0.102 |
-| 0.500 | 56 | 30 | 14.756 | 4.268 | 51.010 | 0.893 | 0.208 | 0.128 |
+| -0.500 | 115 | 51 | 3.375 | 1.656 | 6.880 | 0.375 | 0.078 | 0.136 |
+| 0.000 | 76 | 39 | 3.585 | 1.669 | 7.702 | 0.405 | 0.108 | 0.138 |
+| 0.500 | 49 | 26 | 4.133 | 1.693 | 10.090 | 0.458 | 0.161 | 0.197 |
 
 ## Synthetic data only: true precision
 
-- All EMCI-labelled (base rate): 0.388, Criterion 1 (any): 0.718, Criterion 2 (any): 0.689, Double confirmation: 0.809.
+- All EMCI-labelled (base rate): 0.408, Criterion 1 (any): 0.718, Criterion 2 (any): 0.711, Double confirmation: 0.821.
 
 ## Files
 

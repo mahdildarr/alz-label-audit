@@ -110,9 +110,8 @@ def fig_hippocampus(main: MainAudit, cfg: Config, path: Path) -> None:
         vals = t.loc[t[LABEL] == lab, f"w_{hip}"]
         ax.hist(vals, bins=bins, density=True, histtype="step", linewidth=2,
                 color=SERIES[k], label=f"{name} (n={len(vals)})")
-    ax.axvline(thr, color=INK, linestyle="--", linewidth=1.2)
-    ax.text(thr + 0.08, ax.get_ylim()[1] * 0.92, f"threshold W = {thr:g}", color=INK,
-            fontsize=8)
+    ax.axvline(thr, color=INK, linestyle="--", linewidth=1.2,
+               label=f"Criterion 2 threshold (W = {thr:g})")
     ax.set_xlabel("Hippocampus W-score")
     ax.set_ylabel("Density")
     ax.set_title("Hippocampus W by baseline label", fontsize=10)
@@ -171,13 +170,18 @@ def _write_flow(r: Results, out: Path) -> None:
 
 def _write_normative(r: Results, out: Path) -> None:
     chk = r.normative_check
+    overall = chk[chk["group"] == "all"]
+    n_val = int(overall["n"].iloc[0]) if len(overall) else 0
     show = chk[["group", "region", "n", "mean_w", "mean_ci_low", "mean_ci_high", "sd_w",
                 "r_age", "p_age", "mean_ok", "sd_ok", "age_ok"]]
     _write(out / "normative_check.md", "Normative model calibration (held-out CN)", [
         "W-scores of CN never used to fit the normative model. Targets: mean 0 +/- 0.1, "
-        "SD 1 +/- 0.1, Pearson r(W, age) not significant (p >= 0.05). With small held-out "
-        "samples the mean can miss the target through sampling error alone; read it "
-        "together with its 95% CI.",
+        "SD 1 +/- 0.1, Pearson r(W, age) not significant (p >= 0.05).",
+        f"Sampling error: the standard error of the mean W is about 1/sqrt(n). With the "
+        f"{n_val} held-out CN here it is about {1 / np.sqrt(max(n_val, 1)):.3f}; with about "
+        "35-55 held-out CN it is about 0.14-0.17. The mean can therefore miss the "
+        "0 +/- 0.1 target through sampling error alone, so read the target together with "
+        "the 95% CI of the mean. Per-manufacturer rows have even fewer people.",
         "## Overall", md_table(show[show["group"] == "all"]),
         "## Per manufacturer", md_table(show[show["group"] != "all"]),
     ])

@@ -51,7 +51,16 @@ STATE_Z = {
     "mild": {"memory": -0.6, "language": -0.2, "attention_executive": -0.2},
     "impaired": {"memory": -2.0, "language": -0.7, "attention_executive": -0.7},
     "dementia": {"memory": -3.0, "language": -1.6, "attention_executive": -1.6},
+    # Follow-up only. Mislabelled EMCI were selected on a low memory score; in part of
+    # them that low performance persists although they are not impaired.
+    "low_memory": {"memory": -1.8, "language": -0.5, "attention_executive": -0.5},
+    # Follow-up only: truly impaired people who stay impaired.
+    "persistent_mci": {"memory": -2.4, "language": -0.9, "attention_executive": -0.9},
 }
+# Share of truly CN, EMCI-labelled people whose low memory performance persists at
+# follow-up. Chosen so that overall EMCI reversion is close to the literature (about
+# 16%, Thomas et al., 2019) rather than to force any hypothesis.
+FOLLOWUP_LOW_PERFORMER_P = 0.7
 
 
 def _default_config() -> Config:
@@ -148,18 +157,23 @@ def _mri_table(rng: np.random.Generator, subj: pd.DataFrame, cfg: Config) -> pd.
 
 
 def _followup_state(rng: np.random.Generator, true: str, dx_bl: str, cn_lab: str,
-                    visit: str) -> tuple[str, str]:
-    """Return (cognitive state, clinical diagnosis) at a follow-up visit."""
+                    visit: str, low_performer: bool = False) -> tuple[str, str]:
+    """Return (cognitive state, clinical diagnosis) at a follow-up visit.
+
+    ``low_performer`` marks a truly CN, EMCI-labelled person whose low memory
+    performance persists across follow-up visits.
+    """
     if true == "Dementia":
         return "dementia", "Dementia"
     if true == "CN":
         if dx_bl == cn_lab:
             return ("mild", "MCI") if rng.random() < 0.05 else ("normal", "CN")
-        return "normal", ("CN" if rng.random() < 0.55 else "MCI")
+        state = "low_memory" if low_performer else "normal"
+        return state, ("CN" if rng.random() < 0.55 else "MCI")
     p_dem = 0.04 if visit == "m12" else 0.10
     if rng.random() < p_dem:
         return "dementia", "Dementia"
-    return "impaired", ("MCI" if rng.random() < 0.9 else "CN")
+    return "persistent_mci", ("MCI" if rng.random() < 0.9 else "CN")
 
 
 def _test_scores(rng: np.random.Generator, state: str, age: float, edu: float, male: bool,
@@ -179,16 +193,23 @@ def _test_scores(rng: np.random.Generator, state: str, age: float, edu: float, m
 
 
 def _faq(rng: np.random.Generator, state: str) -> float:
-    lam = {"normal": 0.3, "mild": 1.0, "impaired": 2.5, "dementia": 9.0}[state]
+    lam = {"normal": 0.3, "mild": 1.0, "low_memory": 1.0, "impaired": 2.5,
+           "persistent_mci": 3.0, "dementia": 9.0}[state]
     return float(min(30, rng.poisson(lam)))
 
 
-def _clinical_table(rng: np.random.Generator, subj: pd.DataFrame, cfg: Config) -> pd.DataFrame:
-    """Baseline, m12 and (for about 70%) m24 visits per subject."""
+def _clinical_table(rng: np.random.Generator, subj: pd.DataFrame, cfg: Config,
+                    trait_rng: np.random.Generator) -> pd.DataFrame:
+    """Baseline, m12 and (for about 70%) m24 visits per subject.
+
+    ``trait_rng`` draws the persistent low-performer trait from its own stream, so
+    changing that trait leaves the MRI volumes and baseline data unchanged.
+    """
     c = cfg.columns
     cn_lab = cfg.cohort.groups[0]
     rows = []
     for _, s in subj.iterrows():
+        low = bool(trait_rng.random() < FOLLOWUP_LOW_PERFORMER_P)
         bl_state = {"CN": "normal", "MCI": "impaired", "Dementia": "dementia"}[s["true"]]
         if s["true"] == "MCI" and s["dx_bl"] != "LMCI":
             bl_state = "impaired" if rng.random() < 0.6 else "mild"
@@ -198,10 +219,10 @@ def _clinical_table(rng: np.random.Generator, subj: pd.DataFrame, cfg: Config) -
             s["dx_bl"], s["dx_bl"])
         visits = [("bl", 0, bl_state, dx_bl_visit)]
         if rng.random() < 0.92:
-            st, dx = _followup_state(rng, s["true"], s["dx_bl"], cn_lab, "m12")
+            st, dx = _followup_state(rng, s["true"], s["dx_bl"], cn_lab, "m12", low)
             visits.append(("m12", int(rng.integers(380, 420)), st, dx))
         if rng.random() < 0.70:
-            st, dx = _followup_state(rng, s["true"], s["dx_bl"], cn_lab, "m24")
+            st, dx = _followup_state(rng, s["true"], s["dx_bl"], cn_lab, "m24", low)
             visits.append(("m24", int(rng.integers(690, 725)), st, dx))
         for code, days, state, dx in visits:
             age_v = s["age"] + days / 365.25
@@ -268,8 +289,11 @@ def make_synthetic(seed: int = 2209, n_cn: int = 300, n_emci: int = 310,
     """
     cfg = cfg or _default_config()
     rng = np.random.default_rng(seed)
+    trait_rng = np.random.default_rng([seed, 1])
+    mri_rng = np.random.default_rng([seed, 2])  # MRI independent of follow-up settings
     subj = _subjects(rng, n_cn, n_emci, mislabel_rate, cfg.cohort.groups, cfg.cohort.phases)
-    return {"clinical": _clinical_table(rng, subj, cfg), "mri": _mri_table(rng, subj, cfg)}
+    return {"clinical": _clinical_table(rng, subj, cfg, trait_rng),
+            "mri": _mri_table(mri_rng, subj, cfg)}
 
 
 def write_synthetic(out_dir: str | Path, cfg: Config | None = None, **kwargs) -> list[Path]:

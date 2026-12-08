@@ -107,4 +107,4 @@ def test_synthetic_reversion_tracks_truth(cfg, synth):
     df = cohort.baseline.merge(out, on="subject_id")
     emci = df[(df["label"] == 1) & df["eligible"]]
     by_truth = emci.groupby("true_label")["reversion"].mean()
-    assert by_truth["CN"] > by_truth["MCI"] + 0.3
+    assert by_truth["CN"] > by_truth["MCI"] + 0.2
